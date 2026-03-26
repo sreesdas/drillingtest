@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Oil & Gas – Drilling Operations</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;600&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #050a12;
+            color: #e0e8f0;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        /* ── overlay UI ── */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 32px 40px;
+        }
+
+        /* top bar */
+        .top-bar {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            pointer-events: all;
+        }
+
+        .company-logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-icon {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, #ff6b00, #ff9500);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            box-shadow: 0 0 24px rgba(255, 107, 0, 0.5);
+        }
+
+        .company-name {
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        .company-name h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #fff;
+            text-transform: uppercase;
+        }
+
+        .company-name p {
+            font-size: 11px;
+            color: #ff8533;
+            letter-spacing: 3px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .live-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border: 1px solid rgba(255, 107, 0, 0.4);
+            border-radius: 30px;
+            background: rgba(255, 107, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: #ff4444;
+            border-radius: 50%;
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.4);
+            }
+
+            50% {
+                opacity: 0.7;
+                transform: scale(1.15);
+                box-shadow: 0 0 0 6px rgba(255, 68, 68, 0);
+            }
+        }
+
+        .live-badge span {
+            font-size: 11px;
+            letter-spacing: 2px;
+            color: #ff9966;
+            font-weight: 600;
+        }
+
+        /* stats panel */
+        .stats-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: all;
+        }
+
+        .stat-card {
+            background: rgba(8, 20, 35, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 107, 0, 0.2);
+            border-radius: 12px;
+            padding: 14px 20px;
+            min-width: 210px;
+            transition: border-color 0.3s;
+        }
+
+        .stat-card:hover {
+            border-color: rgba(255, 107, 0, 0.5);
+        }
+
+        .stat-label {
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: #ff8533;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 28px;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1;
+        }
+
+        .stat-value span {
+            font-size: 14px;
+            color: #aac;
+            font-weight: 400;
+            margin-left: 4px;
+        }
+
+        .stat-sub {
+            font-size: 11px;
+            color: #5a7a9a;
+            margin-top: 4px;
+        }
+
+        .progress-bar {
+            margin-top: 6px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b00, #ffaa00);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* bottom section */
+        .bottom-bar {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            pointer-events: all;
+        }
+
+        .controls-hint {
+            background: rgba(8, 20, 35, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 12px 18px;
+            font-size: 11px;
+            color: #5a7a9a;
+            line-height: 2;
+        }
+
+        .controls-hint strong {
+            color: #ff8533;
+        }
+
+        .depth-gauge {
+            text-align: right;
+        }
+
+        .depth-label {
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: #ff8533;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .depth-number {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 48px;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1;
+            text-shadow: 0 0 30px rgba(255, 107, 0, 0.6);
+        }
+
+        .depth-number span {
+            font-size: 20px;
+            color: #ff8533;
+        }
+
+        /* scan-line fx */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 0, 0, 0.03) 2px,
+                    rgba(0, 0, 0, 0.03) 4px);
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* vignette */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.6) 100%);
+            pointer-events: none;
+            z-index: 5;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="canvas-container"></div>
+
+    <div class="overlay">
+        <!-- top -->
+        <div class="top-bar">
+            <div class="company-logo">
+                <div class="logo-icon">⛽</div>
+                <div class="company-name">
+                    <h1>ONGC</h1>
+                    <p>RTDMM</p>
+                </div>
+            </div>
+            <div class="live-badge">
+                <div class="pulse-dot"></div>
+                <span>DUMMY DATA</span>
+            </div>
+        </div>
+
+        <!-- right side stats -->
+        <div style="position:absolute;top:110px;right:40px;display:flex;flex-direction:column;gap:12px;">
+            <div class="stat-card">
+                <div class="stat-label">Drill Speed</div>
+                <div class="stat-value" id="stat-speed">4.8 <span>m/hr</span></div>
+                <div class="stat-sub">Rate of Penetration</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width:64%"></div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Mud Pressure</div>
+                <div class="stat-value" id="stat-pressure">3,420 <span>psi</span></div>
+                <div class="stat-sub">Wellbore Pressure</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width:78%" id="prs-bar"></div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Torque</div>
+                <div class="stat-value" id="stat-torque">18.4 <span>kN·m</span></div>
+                <div class="stat-sub">Surface Torque</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width:55%" id="torq-bar"></div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Temperature</div>
+                <div class="stat-value" id="stat-temp">142 <span>°C</span></div>
+                <div class="stat-sub">Bottom-hole Temp</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width:48%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- bottom -->
+        <div class="bottom-bar">
+            <div class="controls-hint">
+                <strong>🖱 Drag</strong> — Rotate &nbsp;|&nbsp; <strong>Scroll</strong> — Zoom<br>
+                <strong>Right-drag</strong> — Pan &nbsp;|&nbsp; <strong>R</strong> — Reset camera
+            </div>
+            <div class="depth-gauge">
+                <div class="depth-label">Current Depth</div>
+                <div class="depth-number" id="depth-display">0 <span>m</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // ═══════════════════════════════════════════════
+        //  SCENE SETUP
+        // ═══════════════════════════════════════════════
+        const container = document.getElementById('canvas-container');
+        const W = window.innerWidth, H = window.innerHeight;
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setSize(W, H);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.9;
+        container.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x05090f);
+        scene.fog = new THREE.Fog(0x05090f, 80, 220);
+
+        const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 500);
+        camera.position.set(30, 18, 45);
+        camera.lookAt(0, 5, 0);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.minDistance = 15;
+        controls.maxDistance = 120;
+        controls.maxPolarAngle = Math.PI * 0.85;
+        controls.target.set(0, 5, 0);
+
+        // key listener
+        window.addEventListener('keydown', e => {
+            if (e.key === 'r' || e.key === 'R') {
+                camera.position.set(30, 18, 45);
+                controls.target.set(0, 5, 0);
+                controls.update();
+            }
+        });
+
+        // ── Helpers ──────────────────────────────────
+        function mat(color, rough = 0.6, metal = 0.2, emissive = 0x000000, emInt = 0) {
+            return new THREE.MeshStandardMaterial({
+                color, roughness: rough, metalness: metal,
+                emissive, emissiveIntensity: emInt
+            });
+        }
+        function box(w, h, d, m) {
+            return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+        }
+        function cyl(rt, rb, h, m, seg = 24) {
+            return new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
+        }
+
+        // ═══════════════════════════════════════════════
+        //  LIGHTING
+        // ═══════════════════════════════════════════════
+        const ambient = new THREE.AmbientLight(0x102030, 0.8);
+        scene.add(ambient);
+
+        const sun = new THREE.DirectionalLight(0xfff0d0, 1.2);
+        sun.position.set(40, 60, 30);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(2048, 2048);
+        sun.shadow.camera.near = 1; sun.shadow.camera.far = 200;
+        sun.shadow.camera.left = sun.shadow.camera.bottom = -50;
+        sun.shadow.camera.right = sun.shadow.camera.top = 50;
+        sun.shadow.bias = -0.001;
+        scene.add(sun);
+
+        // orange rig accent light
+        const rigLight = new THREE.PointLight(0xff6600, 3, 40);
+        rigLight.position.set(0, 22, 0);
+        scene.add(rigLight);
+
+        // underground glow
+        const groundGlow = new THREE.PointLight(0xff4400, 2, 20);
+        groundGlow.position.set(0, -8, 0);
+        scene.add(groundGlow);
+
+        // ═══════════════════════════════════════════════
+        //  GROUND / TERRAIN
+        // ═══════════════════════════════════════════════
+        // desert ground
+        const groundGeo = new THREE.PlaneGeometry(200, 200, 60, 60);
+        const pos = groundGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i), z = pos.getZ(i);
+            const noise = Math.sin(x * 0.1) * Math.cos(z * 0.1) * 0.4
+                + Math.sin(x * 0.3 + 1) * Math.cos(z * 0.25) * 0.15
+                + (Math.random() - 0.5) * 0.3;
+            pos.setY(i, noise);
+        }
+        groundGeo.computeVertexNormals();
+        const ground = new THREE.Mesh(groundGeo,
+            new THREE.MeshStandardMaterial({ color: 0x8b6914, roughness: 0.95, metalness: 0.0 }));
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // gravel pad under rig
+        const padG = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 0.3, 32),
+            new THREE.MeshStandardMaterial({ color: 0x777060, roughness: 0.9 }));
+        padG.receiveShadow = true;
+        scene.add(padG);
+
+        // ═══════════════════════════════════════════════
+        //  DERRICK (LATTICE TOWER)
+        // ═══════════════════════════════════════════════
+        const derrick = new THREE.Group();
+        scene.add(derrick);
+
+        const steelM = mat(0x8898aa, 0.4, 0.8);
+        const yellowM = mat(0xffcc00, 0.4, 0.5);
+        const orangeM = mat(0xff6600, 0.5, 0.4);
+
+        // four corner legs
+        const legH = 36;
+        const legOffsets = [[-2.5, -2.5], [2.5, -2.5], [2.5, 2.5], [-2.5, 2.5]];
+        legOffsets.forEach(([ox, oz]) => {
+            const topOff = ox * 0.55; // slight taper
+            const leg = cyl(0.18, 0.22, legH, steelM, 6);
+            leg.position.set(ox * (1 - 0.55 / 2), legH / 2, oz * (1 - 0.55 / 2));
+            leg.rotation.x = Math.atan2(oz * 0.45, legH);
+            leg.rotation.z = Math.atan2(-ox * 0.45, legH);
+            leg.castShadow = true;
+            derrick.add(leg);
+        });
+
+        // horizontal cross members
+        for (let y = 2; y < legH; y += 3.5) {
+            const frac = y / legH;
+            const offset = (2.5 - 2.5 * frac * 0.55);
+            [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dz]) => {
+                const m = cyl(0.08, 0.08, offset * 2.1, steelM, 6);
+                m.rotation.z = Math.PI / 2;
+                m.position.set(dx * offset, y, dz * offset);
+                if (dz !== 0) { m.rotation.x = Math.PI / 2; m.rotation.z = 0; }
+                derrick.add(m);
+            });
+            // diagonal braces
+            if (y % 7 < 3.5) {
+                const diag = cyl(0.06, 0.06, offset * 2.8, mat(0x6688aa, 0.5, 0.7), 6);
+                diag.rotation.z = Math.PI / 4;
+                diag.position.set(0, y + 1.5, -offset);
+                derrick.add(diag);
+                const diag2 = cyl(0.06, 0.06, offset * 2.8, mat(0x6688aa, 0.5, 0.7), 6);
+                diag2.rotation.z = -Math.PI / 4;
+                diag2.position.set(0, y + 1.5, offset);
+                derrick.add(diag2);
+            }
+        }
+
+        // crown block at top
+        const crown = box(6, 1.2, 6, mat(0x334455, 0.5, 0.8));
+        crown.position.set(0, legH + 0.6, 0);
+        crown.castShadow = true;
+        derrick.add(crown);
+
+        // top beacon
+        const beacon = cyl(0.3, 0.3, 0.8, mat(0xff2200, 0.3, 0.4, 0xff0000, 2));
+        beacon.position.set(0, legH + 1.6, 0);
+        derrick.add(beacon);
+        const beaconLight = new THREE.PointLight(0xff2200, 4, 15);
+        beaconLight.position.set(0, legH + 1.8, 0);
+        derrick.add(beaconLight);
+
+        // rig floor platform
+        const floor = box(8, 0.5, 8, mat(0x445566, 0.6, 0.7));
+        floor.position.set(0, 3.25, 0);
+        floor.castShadow = true;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // floor rails
+        [-3.8, 3.8].forEach(x => {
+            [-3.8, 3.8].forEach(z => {
+                const post = cyl(0.1, 0.1, 1.2, yellowM);
+                post.position.set(x, 4.1, z);
+                scene.add(post);
+            });
+            const rail1 = cyl(0.06, 0.06, 8.2, yellowM, 6);
+            rail1.rotation.z = Math.PI / 2; rail1.position.set(0, 4.7, x);
+            scene.add(rail1);
+            const rail2 = cyl(0.06, 0.06, 8.2, yellowM, 6);
+            rail2.rotation.x = Math.PI / 2; rail2.position.set(x, 4.7, 0);
+            scene.add(rail2);
+        });
+
+        // ═══════════════════════════════════════════════
+        //  SUBSTRUCTURE & EQUIPMENT
+        // ═══════════════════════════════════════════════
+        // main base boxes
+        const base1 = box(10, 3, 10, mat(0x334455, 0.7, 0.6));
+        base1.position.set(0, 1.5, 0); base1.castShadow = true; scene.add(base1);
+
+        // engines / power units on the side
+        [[-9, 0, -3], [9, 0, -3]].forEach(([x, y, z]) => {
+            const eng = box(4, 3, 5, mat(0x223344, 0.7, 0.5));
+            eng.position.set(x, 1.5, z); eng.castShadow = true; scene.add(eng);
+            // exhaust pipes
+            for (let i = 0; i < 3; i++) {
+                const pipe = cyl(0.15, 0.15, 4.5, mat(0x556677, 0.5, 0.7));
+                pipe.position.set(x + (i - 1) * 0.7, 4.5, z - 1);
+                scene.add(pipe);
+                // smoke particle effect done via small sphere cloud
+            }
+        });
+
+        // mud tanks (long rectangular tanks)
+        [[-12, 0, 5], [12, 0, 5]].forEach(([x, y, z]) => {
+            const tank = box(3, 2.5, 8, mat(0x1a4a1a, 0.8, 0.3));
+            tank.position.set(x, 1.25, z); tank.castShadow = true; scene.add(tank);
+            const lid = box(3.1, 0.2, 8.2, mat(0x246024, 0.7, 0.4));
+            lid.position.set(x, 2.6, z); scene.add(lid);
+        });
+
+        // mud pump / cement unit
+        const pump = box(5, 2, 3, mat(0xaa4400, 0.6, 0.4));
+        pump.position.set(-7, 1, 6); pump.castShadow = true; scene.add(pump);
+
+        // shale shakers
+        const shaker = box(4, 1.5, 2, mat(0x664400, 0.7, 0.3));
+        shaker.position.set(6, 1.75, 3); scene.add(shaker);
+
+        // pipe racks
+        for (let i = 0; i < 8; i++) {
+            const pipe = cyl(0.2, 0.2, 9, mat(0x8898a8, 0.5, 0.7));
+            pipe.rotation.z = Math.PI / 2;
+            pipe.position.set(-3 + i * 0.5, 0.6, 8);
+            pipe.castShadow = true;
+            scene.add(pipe);
+        }
+
+        // ═══════════════════════════════════════════════
+        //  DRAW WORKS (winch drum)
+        // ═══════════════════════════════════════════════
+        const drum = cyl(1.2, 1.2, 2.5, mat(0x4466aa, 0.5, 0.8), 20);
+        drum.rotation.z = Math.PI / 2;
+        drum.position.set(-2.5, 6, 0);
+        scene.add(drum);
+
+        // ═══════════════════════════════════════════════
+        //  TRAVELLING BLOCK + HOOK  (animated up/down)
+        // ═══════════════════════════════════════════════
+        const tBlock = new THREE.Group();
+        const tBase = box(1.2, 0.8, 0.8, mat(0x556677, 0.5, 0.8));
+        tBlock.add(tBase);
+        const pulleys = [-.4, 0, .4].map(ox => {
+            const p = cyl(0.3, 0.3, 0.3, mat(0x8899aa, 0.4, 0.9), 16);
+            p.rotation.z = Math.PI / 2; p.position.set(ox, -0.1, 0);
+            tBlock.add(p); return p;
+        });
+        tBlock.position.set(0, legH - 4, 0);
+        scene.add(tBlock);
+
+        // hook
+        const hook = cyl(0.15, 0.15, 1.2, mat(0x445566, 0.4, 0.9));
+        hook.position.set(0, -0.8, 0);
+        tBlock.add(hook);
+
+        // ═══════════════════════════════════════════════
+        //  DRILL STRING (pipe + kelly)
+        // ═══════════════════════════════════════════════
+        const drillString = new THREE.Group();
+        scene.add(drillString);
+
+        // kelly (square drill pipe above rotary table)
+        const kelly = box(0.5, 6, 0.5, mat(0x667788, 0.4, 0.8));
+        kelly.position.set(0, 6, 0);
+        drillString.add(kelly);
+
+        // main drill pipe (tall cylinder going down)
+        const drillPipe = cyl(0.28, 0.28, 60, mat(0x7a8a9a, 0.5, 0.8), 12);
+        drillPipe.position.set(0, -26, 0);
+        drillString.add(drillPipe);
+
+        // BHA / drill collars (thicker bottom section)
+        const collars = cyl(0.38, 0.38, 8, mat(0x556677, 0.4, 0.85), 12);
+        collars.position.set(0, -58, 0);
+        drillString.add(collars);
+
+        // drill bit at very bottom
+        const bitCone = cyl(0.0, 0.45, 1.2, mat(0x111111, 0.8, 0.5), 8);
+        bitCone.position.set(0, -62.6, 0);
+        drillString.add(bitCone);
+
+        const bitBody = cyl(0.45, 0.45, 0.6, mat(0x222222, 0.8, 0.6), 8);
+        bitBody.position.set(0, -62.0, 0);
+        drillString.add(bitBody);
+
+        // ═══════════════════════════════════════════════
+        //  ROTARY TABLE
+        // ═══════════════════════════════════════════════
+        const rotTable = cyl(2, 2, 0.3, mat(0x334455, 0.5, 0.8), 32);
+        rotTable.position.set(0, 3.55, 0);
+        scene.add(rotTable);
+        const rtInner = cyl(0.35, 0.35, 0.5, mat(0x4a5a6a, 0.4, 0.9), 12);
+        rtInner.position.set(0, 3.7, 0);
+        scene.add(rtInner);
+
+        // ═══════════════════════════════════════════════
+        //  MUD RETURN PIPE
+        // ═══════════════════════════════════════════════
+        const mudPipe = cyl(0.25, 0.25, 14, mat(0x224422, 0.6, 0.5), 10);
+        mudPipe.rotation.z = Math.PI / 4;
+        mudPipe.position.set(-3.5, 2, -1);
+        scene.add(mudPipe);
+
+        // ═══════════════════════════════════════════════
+        //  UNDERGROUND CROSS-SECTION (cutaway)
+        // ═══════════════════════════════════════════════
+        // geological layers
+        const layers = [
+            { depth: 2, thick: 4, color: 0x8b6914 },  // topsoil
+            { depth: 6, thick: 5, color: 0x7a5c10 },  // sandstone
+            { depth: 11, thick: 6, color: 0x5a4a30 },  // shale
+            { depth: 17, thick: 8, color: 0x4a3a20 },  // limestone
+            { depth: 25, thick: 10, color: 0x3a2a15 },  // deeper shale
+            { depth: 35, thick: 12, color: 0x2a1a0a },  // reservoir rock
+        ];
+        layers.forEach(l => {
+            const geo = new THREE.CylinderGeometry(8, 8, l.thick, 32, 1, false, 0, Math.PI * 2);
+            const m = new THREE.Mesh(geo,
+                new THREE.MeshStandardMaterial({ color: l.color, roughness: 0.95, metalness: 0.01, side: THREE.BackSide }));
+            m.position.set(0, -(l.depth + l.thick / 2), 0);
+            scene.add(m);
+        });
+
+        // wellbore casing (visible tube going down)
+        const casing = cyl(0.55, 0.55, 50, new THREE.MeshStandardMaterial({
+            color: 0x99aacc, roughness: 0.3, metalness: 0.9, transparent: true, opacity: 0.6
+        }), 16);
+        casing.position.set(0, -22, 0);
+        scene.add(casing);
+
+        // oil reservoir glow at the bottom
+        const reservoirGeo = new THREE.SphereGeometry(4, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+        const reservoir = new THREE.Mesh(reservoirGeo,
+            new THREE.MeshStandardMaterial({
+                color: 0xff4400,
+                roughness: 0.2,
+                metalness: 0.1,
+                emissive: 0xff2200,
+                emissiveIntensity: 1.2,
+                transparent: true,
+                opacity: 0.7
+            }));
+        reservoir.position.set(0, -46, 0);
+        scene.add(reservoir);
+
+        // ═══════════════════════════════════════════════
+        //  FLUID / MUD FLOW PARTICLES
+        // ═══════════════════════════════════════════════
+        const PARTICLE_COUNT = 300;
+        const particleGeo = new THREE.BufferGeometry();
+        const pPos = new Float32Array(PARTICLE_COUNT * 3);
+        const pVel = new Float32Array(PARTICLE_COUNT);
+        const pTypes = new Float32Array(PARTICLE_COUNT); // 0=down (mud), 1=up (return)
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            const t = Math.random();
+            pTypes[i] = t < 0.5 ? 0 : 1;
+            if (pTypes[i] === 0) {
+                pPos[i * 3] = (Math.random() - 0.5) * 0.4;
+                pPos[i * 3 + 1] = Math.random() * 45 + 3;
+                pPos[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
+            } else {
+                // return path (annulus)
+                const angle = Math.random() * Math.PI * 2;
+                const r = 0.6 + Math.random() * 0.2;
+                pPos[i * 3] = Math.cos(angle) * r;
+                pPos[i * 3 + 1] = Math.random() * 45 - 10;
+                pPos[i * 3 + 2] = Math.sin(angle) * r;
+            }
+            pVel[i] = 0.05 + Math.random() * 0.08;
+        }
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+
+        const particleMat = new THREE.PointsMaterial({
+            size: 0.25, color: 0x44aa44, transparent: true, opacity: 0.7, sizeAttenuation: true
+        });
+        const particles = new THREE.Points(particleGeo, particleMat);
+        scene.add(particles);
+
+        // ═══════════════════════════════════════════════
+        //  EXHAUST SMOKE PARTICLES
+        // ═══════════════════════════════════════════════
+        const SMOKE_COUNT = 80;
+        const smokeGeo = new THREE.BufferGeometry();
+        const sPos = new Float32Array(SMOKE_COUNT * 3);
+        const sVel = new Float32Array(SMOKE_COUNT);
+        const smokeOrigins = [[-9, 4.5, -4], [9, 4.5, -4]];
+        for (let i = 0; i < SMOKE_COUNT; i++) {
+            const o = smokeOrigins[i % 2];
+            sPos[i * 3] = o[0] + (Math.random() - 0.5) * 0.5;
+            sPos[i * 3 + 1] = o[1] + Math.random() * 5;
+            sPos[i * 3 + 2] = o[2];
+            sVel[i] = 0.02 + Math.random() * 0.04;
+        }
+        smokeGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+        const smokeMat = new THREE.PointsMaterial({
+            size: 0.5, color: 0x888888, transparent: true, opacity: 0.3, sizeAttenuation: true
+        });
+        const smoke = new THREE.Points(smokeGeo, smokeMat);
+        scene.add(smoke);
+
+        // ═══════════════════════════════════════════════
+        //  STARS (background)
+        // ═══════════════════════════════════════════════
+        const starGeo = new THREE.BufferGeometry();
+        const starPos = new Float32Array(2000 * 3);
+        for (let i = 0; i < 2000; i++) {
+            starPos[i * 3] = (Math.random() - 0.5) * 400;
+            starPos[i * 3 + 1] = Math.random() * 300 + 20;
+            starPos[i * 3 + 2] = (Math.random() - 0.5) * 400;
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        const stars = new THREE.Points(starGeo,
+            new THREE.PointsMaterial({ size: 0.4, color: 0xffffff, transparent: true, opacity: 0.5 }));
+        scene.add(stars);
+
+        // ═══════════════════════════════════════════════
+        //  ANIMATED UI VALUES
+        // ═══════════════════════════════════════════════
+        let simDepth = 0;
+        const MAX_DEPTH = 4200;
+        let drillProgress = 0;
+        const statEls = {
+            speed: document.getElementById('stat-speed'),
+            pressure: document.getElementById('stat-pressure'),
+            torque: document.getElementById('stat-torque'),
+            temp: document.getElementById('stat-temp'),
+            depth: document.getElementById('depth-display'),
+            prsBar: document.getElementById('prs-bar'),
+            torqBar: document.getElementById('torq-bar'),
+        };
+
+        function updateStats(t) {
+            const noise = (f, a) => Math.sin(t * f) * a;
+            const speed = (4.8 + noise(0.7, 0.6) + noise(1.5, 0.2)).toFixed(1);
+            const prs = Math.round(3420 + noise(0.4, 120) + noise(1.1, 40));
+            const torq = (18.4 + noise(0.5, 2.2) + noise(1.2, 0.5)).toFixed(1);
+            const temp = Math.round(142 + noise(0.2, 8) + noise(0.9, 3));
+            statEls.speed.innerHTML = `${speed} <span>m/hr</span>`;
+            statEls.pressure.innerHTML = `${prs.toLocaleString()} <span>psi</span>`;
+            statEls.torque.innerHTML = `${torq} <span>kN·m</span>`;
+            statEls.temp.innerHTML = `${temp} <span>°C</span>`;
+            statEls.depth.innerHTML = `${Math.round(simDepth).toLocaleString()} <span>m</span>`;
+            statEls.prsBar.style.width = (60 + noise(0.4, 15)) + '%';
+            statEls.torqBar.style.width = (45 + noise(0.5, 18)) + '%';
+        }
+
+        // ═══════════════════════════════════════════════
+        //  ANIMATION LOOP
+        // ═══════════════════════════════════════════════
+        const clock = new THREE.Clock();
+        let time = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            time += delta;
+
+            controls.update();
+
+            // drill string rotation
+            drillString.rotation.y += delta * 2.5;
+
+            // rotary table spin
+            rotTable.rotation.y += delta * 3.0;
+
+            // travelling block oscillation (hook up/down)
+            tBlock.position.y = (legH - 4) + Math.sin(time * 0.25) * 4;
+
+            // beacon flash
+            beaconLight.intensity = 4 + Math.sin(time * 3) * 3;
+
+            // drill string slow descent
+            drillProgress += delta * 0.002;
+            drillString.position.y = -Math.min(drillProgress * 5, 3);
+
+            // simulated depth counter
+            simDepth = Math.min(simDepth + delta * 8, MAX_DEPTH);
+
+            // rig light pulse
+            rigLight.intensity = 3 + Math.sin(time * 1.8) * 0.8;
+            groundGlow.intensity = 2 + Math.sin(time * 2.2 + 1) * 0.5;
+
+            // mud particle animation
+            const pp = particleGeo.attributes.position.array;
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                if (pTypes[i] === 0) {
+                    pp[i * 3 + 1] -= pVel[i];
+                    if (pp[i * 3 + 1] < -50) { pp[i * 3 + 1] = 45; }
+                } else {
+                    pp[i * 3 + 1] += pVel[i] * 0.6;
+                    if (pp[i * 3 + 1] > 10) { pp[i * 3 + 1] = -10; }
+                }
+            }
+            particleGeo.attributes.position.needsUpdate = true;
+
+            // smoke
+            const sp = smokeGeo.attributes.position.array;
+            for (let i = 0; i < SMOKE_COUNT; i++) {
+                sp[i * 3 + 1] += sVel[i];
+                sp[i * 3] += (Math.random() - 0.5) * 0.01;
+                const o = smokeOrigins[i % 2];
+                if (sp[i * 3 + 1] > o[1] + 9) {
+                    sp[i * 3] = o[0] + (Math.random() - 0.5) * 0.5;
+                    sp[i * 3 + 1] = o[1];
+                }
+            }
+            smokeGeo.attributes.position.needsUpdate = true;
+
+            // star twinkle
+            stars.material.opacity = 0.4 + Math.sin(time * 0.3) * 0.1;
+
+            // reservoir pulse
+            reservoir.material.emissiveIntensity = 1.0 + Math.sin(time * 1.5) * 0.4;
+
+            // update UI
+            updateStats(time);
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // ═══════════════════════════════════════════════
+        //  RESIZE
+        // ═══════════════════════════════════════════════
+        window.addEventListener('resize', () => {
+            const w = window.innerWidth, h = window.innerHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        });
+    </script>
+</body>
+
+</html>
